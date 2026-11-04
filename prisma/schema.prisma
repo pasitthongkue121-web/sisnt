@@ -1,0 +1,284 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String
+  name          String
+  role          String    // STUDENT, SUPERVISOR, COMPANY, FACULTY, SUPER_ADMIN
+  status        String    @default("ACTIVE") // ACTIVE, SUSPENDED
+  phone         String?
+  avatar        String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  studentProfile    Student?
+  supervisorProfile Supervisor?
+  companyUsers      CompanyUser[]
+  sentNotifications Notification[] @relation("SentNotifications")
+  receivedNotifications Notification[] @relation("ReceivedNotifications")
+  auditLogs         AuditLog[]
+}
+
+model Student {
+  id               String        @id @default(uuid())
+  userId           String        @unique
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  studentCode      String        @unique
+  prefix           String?
+  firstName        String
+  lastName         String
+  facultyName      String        @default("คณะวิทยาศาสตร์และเทคโนโลยี")
+  departmentName   String        @default("สาขาวิชาวิทยาการคอมพิวเตอร์")
+  program          String?       @default("วท.บ. วิทยาการคอมพิวเตอร์")
+  yearLevel        Int           @default(4)
+  gpa              Float?
+  phone            String?
+  address          String?
+  emergencyContact String?
+  status           String        @default("ACTIVE")
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  applications     Application[]
+  assignments      Assignment[]
+  documents        Document[]
+  supervisionSchedules SupervisionSchedule[]
+  supervisionRecords   SupervisionRecord[]
+  companyEvaluations   CompanyEvaluation[]
+}
+
+model Supervisor {
+  id               String        @id @default(uuid())
+  userId           String        @unique
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prefix           String?       @default("อ.")
+  firstName        String
+  lastName         String
+  facultyName      String        @default("คณะวิทยาศาสตร์และเทคโนโลยี")
+  departmentName   String        @default("สาขาวิชาวิทยาการคอมพิวเตอร์")
+  academicPosition String?       @default("อาจารย์ประจำสาขา")
+  phone            String?
+  email            String?
+  status           String        @default("ACTIVE")
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  assignments          Assignment[]
+  supervisionSchedules SupervisionSchedule[]
+  supervisionRecords   SupervisionRecord[]
+}
+
+model Company {
+  id                 String        @id @default(uuid())
+  companyName        String
+  registrationNumber String?
+  address            String
+  province           String
+  district           String?
+  postalCode         String?
+  contactPerson      String
+  phone              String
+  email              String
+  website            String?
+  description        String?
+  businessType       String?
+  status             String        @default("ACTIVE") // ACTIVE, INACTIVE
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  companyUsers         CompanyUser[]
+  applications         Application[]
+  assignments          Assignment[]
+  supervisionSchedules SupervisionSchedule[]
+  companyEvaluations   CompanyEvaluation[]
+}
+
+model CompanyUser {
+  id               String    @id @default(uuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId        String
+  company          Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  position         String?   @default("ผู้ประสานงาน")
+  isPrimaryContact Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([userId, companyId])
+}
+
+model Application {
+  id                    String        @id @default(uuid())
+  applicationNumber     String        @unique
+  studentId             String
+  student               Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  companyId             String
+  company               Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  academicYear          String        @default("2567")
+  semester              String        @default("1")
+  departmentOrPosition  String
+  startDate             DateTime
+  endDate               DateTime
+  description           String?
+  status                String        @default("DRAFT")
+  // Status flow: DRAFT, SUBMITTED, UNDER_REVIEW, REVISION_REQUIRED, PENDING_COMPANY, COMPANY_ACCEPTED, COMPANY_REJECTED, APPROVED, ASSIGNED, IN_PROGRESS, SUPERVISION_SCHEDULED, SUPERVISION_COMPLETED, COMPLETED, REJECTED, CANCELLED
+  submittedAt           DateTime?
+  reviewedBy            String?
+  reviewedAt            DateTime?
+  decisionReason        String?
+  companyDecisionAt     DateTime?
+  companyDecisionReason String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  documents             Document[]
+  assignment            Assignment?
+}
+
+model Document {
+  id             String       @id @default(uuid())
+  applicationId  String?
+  application    Application? @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  documentType   String       // APPLICATION_FORM, RESUME, TRANSCRIPT, ACCEPTANCE_LETTER, PARENT_CONSENT, REPORT, EVALUATION, OTHER
+  fileName       String
+  originalName   String
+  storagePath    String
+  mimeType       String
+  fileSize       Int
+  version        Int          @default(1)
+  status         String       @default("PENDING") // PENDING, APPROVED, REJECTED, REVISION_REQUESTED
+  uploadedBy     String
+  uploadedAt     DateTime     @default(now())
+  reviewedBy     String?
+  reviewComment  String?
+  reviewedAt     DateTime?
+}
+
+model Assignment {
+  id             String        @id @default(uuid())
+  applicationId  String        @unique
+  application    Application   @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  supervisorId   String
+  supervisor     Supervisor    @relation(fields: [supervisorId], references: [id], onDelete: Restrict)
+  companyId      String
+  company        Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  academicYear   String
+  semester       String
+  assignedDate   DateTime      @default(now())
+  assignedBy     String
+  status         String        @default("ACTIVE") // ACTIVE, REASSIGNED, COMPLETED
+  notes          String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  schedules      SupervisionSchedule[]
+  records        SupervisionRecord[]
+  evaluations    CompanyEvaluation[]
+}
+
+model SupervisionSchedule {
+  id             String       @id @default(uuid())
+  assignmentId   String
+  assignment     Assignment   @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  supervisorId   String
+  supervisor     Supervisor   @relation(fields: [supervisorId], references: [id], onDelete: Restrict)
+  studentId      String
+  student        Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  companyId      String
+  company        Company      @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  scheduledAt    DateTime
+  supervisionType String      @default("ON_SITE") // ON_SITE, ONLINE, HYBRID
+  locationOrLink String?
+  status         String       @default("SCHEDULED") // SCHEDULED, IN_PROGRESS, COMPLETED, RESCHEDULED, CANCELLED
+  description    String?
+  notes          String?
+  createdBy      String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  records        SupervisionRecord[]
+}
+
+model SupervisionRecord {
+  id                   String               @id @default(uuid())
+  scheduleId           String?
+  schedule             SupervisionSchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  assignmentId         String
+  assignment           Assignment           @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId            String
+  student              Student              @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  supervisorId         String
+  supervisor           Supervisor           @relation(fields: [supervisorId], references: [id], onDelete: Restrict)
+  actualDate           DateTime             @default(now())
+  progressEvaluation   String
+  issuesFound          String?
+  recommendations      String?
+  studentStrengths     String?
+  studentImprovements  String?
+  nextFollowUpDate     DateTime?
+  attachments          String?              // JSON or URLs
+  status               String               @default("FINALIZED") // DRAFT, FINALIZED
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+}
+
+model CompanyEvaluation {
+  id               String     @id @default(uuid())
+  assignmentId     String
+  assignment       Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId        String
+  student          Student    @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  companyId        String
+  company          Company    @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  evaluatorName    String
+  evaluatorPosition String?
+  scoreWorkQuality Int        @default(0) // 1-20
+  scoreDiscipline  Int        @default(0) // 1-20
+  scoreTeamwork    Int        @default(0) // 1-20
+  scoreInitiative  Int        @default(0) // 1-20
+  totalScore       Int        @default(0) // sum
+  feedback         String?
+  evaluationDate   DateTime   @default(now())
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+model Notification {
+  id               String    @id @default(uuid())
+  recipientUserId  String
+  recipient        User      @relation("ReceivedNotifications", fields: [recipientUserId], references: [id], onDelete: Cascade)
+  senderUserId     String?
+  sender           User?     @relation("SentNotifications", fields: [senderUserId], references: [id], onDelete: SetNull)
+  type             String    // APPLICATION, SUPERVISION, DOCUMENT, SYSTEM
+  title            String
+  message          String
+  link             String?
+  readAt           DateTime?
+  createdAt        DateTime  @default(now())
+}
+
+model AuditLog {
+  id              String   @id @default(uuid())
+  actorUserId     String?
+  actor           User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorName       String
+  actorRole       String
+  action          String
+  entityType      String
+  entityId        String?
+  details         String?  // JSON string
+  ipAddress       String?
+  createdAt       DateTime @default(now())
+}

@@ -1,0 +1,49 @@
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primary-blue: #163B70;
+  --deep-navy: #102746;
+  --secondary-blue: #285EA8;
+  --light-blue: #EAF2FC;
+  --accent-yellow: #F5C542;
+  --yellow-hover: #E4B42F;
+  --page-bg: #F5F7FB;
+  --surface-white: #FFFFFF;
+  --main-text: #1E293B;
+  --secondary-text: #64748B;
+  --border: #DCE3ED;
+  --success: #16845B;
+  --warning: #B7791F;
+  --danger: #C53B42;
+  --info: #2563A6;
+}
+
+body {
+  font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--page-bg);
+  color: var(--main-text);
+  min-height: 100vh;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}

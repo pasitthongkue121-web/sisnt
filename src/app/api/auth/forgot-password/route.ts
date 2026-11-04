@@ -1,0 +1,67 @@
+import { NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import { SignJWT } from 'jose';
+import { logAuditAction } from '@/lib/audit';
+
+const JWT_SECRET = new TextEncoder().encode(
+  process.env.JWT_SECRET || 'sisnt-super-secure-production-ready-secret-key-2026-academics'
+);
+
+export async function POST(request: Request) {
+  try {
+    const { email } = await request.json();
+
+    if (!email || !email.includes('@')) {
+      return NextResponse.json({ error: 'กรุณากรอกอีเมลที่ถูกต้อง' }, { status: 400 });
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: email.trim().toLowerCase() },
+    });
+
+    if (!user) {
+      // Don't leak user existence, return friendly generic message
+      return NextResponse.json({
+        success: true,
+        message: 'หากอีเมลนี้มีอยู่ในระบบ ลิงก์สำหรับตั้งรหัสผ่านใหม่จะถูกส่งไปยังอีเมลของท่าน',
+      });
+    }
+
+    if (user.status !== 'ACTIVE') {
+      return NextResponse.json({ error: 'บัญชีผู้ใช้นี้ถูกระงับการใช้งาน กรุณาติดต่อคณะ' }, { status: 403 });
+    }
+
+    // Generate a temporary reset token valid for 1 hour
+    const resetToken = await new SignJWT({
+      userId: user.id,
+      email: user.email,
+      type: 'PASSWORD_RESET',
+    })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setIssuedAt()
+      .setExpirationTime('1h')
+      .sign(JWT_SECRET);
+
+    await logAuditAction({
+      actorUserId: user.id,
+      actorName: user.name,
+      actorRole: user.role,
+      action: 'REQUEST_PASSWORD_RESET',
+      entityType: 'User',
+      entityId: user.id,
+      details: { email: user.email },
+    });
+
+    // Provide reset URL directly in response for academic/development environment
+    const resetLink = `/reset-password?token=${resetToken}`;
+
+    return NextResponse.json({
+      success: true,
+      message: 'ระบบได้สร้างคำขอตั้งรหัสผ่านใหม่เรียบร้อยแล้ว',
+      resetLink,
+    });
+  } catch (error: any) {
+    console.error('Forgot password error:', error);
+    return NextResponse.json({ error: 'เกิดข้อผิดพลาดในการขอตั้งรหัสผ่านใหม่' }, { status: 500 });
+  }
+}

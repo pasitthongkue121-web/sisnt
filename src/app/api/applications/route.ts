@@ -1,0 +1,259 @@
+import { NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import { requireAuth } from '@/lib/auth';
+import { logAuditAction } from '@/lib/audit';
+
+export async function GET(request: Request) {
+  try {
+    const user = await requireAuth();
+    const { searchParams } = new URL(request.url);
+    const status = searchParams.get('status');
+    const academicYear = searchParams.get('academicYear');
+    const search = searchParams.get('search');
+
+    // Build Prisma query condition based on RBAC
+    const where: any = {};
+
+    if (user.role === 'STUDENT') {
+      if (!user.studentId) {
+        return NextResponse.json({ applications: [] });
+      }
+      where.studentId = user.studentId;
+    } else if (user.role === 'COMPANY') {
+      if (!user.companyId) {
+        return NextResponse.json({ applications: [] });
+      }
+      where.companyId = user.companyId;
+      // Company can only see applications that are at least PENDING_COMPANY or beyond
+      where.status = {
+        in: [
+          'PENDING_COMPANY',
+          'COMPANY_ACCEPTED',
+          'COMPANY_REJECTED',
+          'APPROVED',
+          'ASSIGNED',
+          'IN_PROGRESS',
+          'SUPERVISION_SCHEDULED',
+          'SUPERVISION_COMPLETED',
+          'COMPLETED',
+        ],
+      };
+    } else if (user.role === 'SUPERVISOR') {
+      if (!user.supervisorId) {
+        return NextResponse.json({ applications: [] });
+      }
+      // Supervisor can see applications where they are assigned
+      where.assignment = {
+        supervisorId: user.supervisorId,
+      };
+    }
+
+    if (status && status !== 'ALL') {
+      where.status = status;
+    }
+
+    if (academicYear) {
+      where.academicYear = academicYear;
+    }
+
+    if (search) {
+      where.OR = [
+        { applicationNumber: { contains: search } },
+        { departmentOrPosition: { contains: search } },
+        {
+          student: {
+            OR: [
+              { firstName: { contains: search } },
+              { lastName: { contains: search } },
+              { studentCode: { contains: search } },
+            ],
+          },
+        },
+        {
+          company: {
+            companyName: { contains: search },
+          },
+        },
+      ];
+    }
+
+    const applications = await prisma.application.findMany({
+      where,
+      include: {
+        student: {
+          select: {
+            id: true,
+            studentCode: true,
+            prefix: true,
+            firstName: true,
+            lastName: true,
+            program: true,
+            phone: true,
+            gpa: true,
+          },
+        },
+        company: {
+          select: {
+            id: true,
+            companyName: true,
+            province: true,
+            contactPerson: true,
+            phone: true,
+          },
+        },
+        assignment: {
+          include: {
+            supervisor: {
+              select: {
+                id: true,
+                prefix: true,
+                firstName: true,
+                lastName: true,
+                phone: true,
+              },
+            },
+          },
+        },
+        documents: {
+          select: {
+            id: true,
+            documentType: true,
+            fileName: true,
+            status: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return NextResponse.json({ applications });
+  } catch (error: any) {
+    if (error.message === 'UNAUTHORIZED') {
+      return NextResponse.json({ error: 'กรุณาเข้าสู่ระบบก่อนดำเนินการ' }, { status: 401 });
+    }
+    console.error('Fetch applications error:', error);
+    return NextResponse.json({ error: 'เกิดข้อผิดพลาดในการดึงข้อมูลคำร้อง' }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const user = await requireAuth(['STUDENT']);
+    if (!user.studentId) {
+      return NextResponse.json({ error: 'ไม่พบข้อมูลโปรไฟล์นักศึกษา' }, { status: 400 });
+    }
+
+    const body = await request.json();
+    const {
+      companyId,
+      academicYear = '2567',
+      semester = '1',
+      departmentOrPosition,
+      startDate,
+      endDate,
+      description,
+      isDraft = false,
+    } = body;
+
+    if (!companyId || !departmentOrPosition || !startDate || !endDate) {
+      return NextResponse.json(
+        { error: 'กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน' },
+        { status: 400 }
+      );
+    }
+
+    // Check if student already has active application
+    const existingActive = await prisma.application.findFirst({
+      where: {
+        studentId: user.studentId,
+        academicYear,
+        semester,
+        status: {
+          notIn: ['CANCELLED', 'REJECTED'],
+        },
+      },
+    });
+
+    if (existingActive && !isDraft) {
+      return NextResponse.json(
+        {
+          error: `ท่านได้ยื่นคำร้องสำหรับภาคเรียนที่ ${semester}/${academicYear} แล้ว (${existingActive.applicationNumber})`,
+        },
+        { status: 400 }
+      );
+    }
+
+    // Generate unique application number
+    const count = await prisma.application.count({
+      where: { academicYear },
+    });
+    const applicationNumber = `SISNT-${academicYear}-${String(count + 1).padStart(4, '0')}`;
+
+    const newApplication = await prisma.application.create({
+      data: {
+        applicationNumber,
+        studentId: user.studentId,
+        companyId,
+        academicYear,
+        semester,
+        departmentOrPosition,
+        startDate: new Date(startDate),
+        endDate: new Date(endDate),
+        description,
+        status: isDraft ? 'DRAFT' : 'SUBMITTED',
+        submittedAt: isDraft ? null : new Date(),
+      },
+      include: {
+        company: true,
+        student: true,
+      },
+    });
+
+    // Notify Faculty
+    const facultyUsers = await prisma.user.findMany({
+      where: { role: 'FACULTY', status: 'ACTIVE' },
+    });
+
+    for (const faculty of facultyUsers) {
+      await prisma.notification.create({
+        data: {
+          recipientUserId: faculty.id,
+          senderUserId: user.userId,
+          type: 'APPLICATION',
+          title: 'มีคำร้องขอฝึกงานใหม่',
+          message: `${user.name} ได้ยื่นคำร้องขอฝึกงานที่ ${newApplication.company.companyName} (${applicationNumber})`,
+          link: `/faculty/applications/${newApplication.id}`,
+        },
+      });
+    }
+
+    // Audit log
+    await logAuditAction({
+      actorUserId: user.userId,
+      actorName: user.name,
+      actorRole: user.role,
+      action: isDraft ? 'CREATE_DRAFT_APPLICATION' : 'SUBMIT_APPLICATION',
+      entityType: 'Application',
+      entityId: newApplication.id,
+      details: {
+        applicationNumber,
+        company: newApplication.company.companyName,
+        status: newApplication.status,
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      application: newApplication,
+      message: isDraft
+        ? 'บันทึกแบบร่างคำร้องเรียบร้อยแล้ว'
+        : 'ยื่นคำร้องขอฝึกงานเรียบร้อยแล้ว คณะจะทำการตรวจสอบเอกสารต่อไป',
+    });
+  } catch (error: any) {
+    if (error.message === 'UNAUTHORIZED' || error.message === 'FORBIDDEN') {
+      return NextResponse.json({ error: 'ไม่มีสิทธิ์ในการยื่นคำร้อง' }, { status: 403 });
+    }
+    console.error('Create application error:', error);
+    return NextResponse.json({ error: 'เกิดข้อผิดพลาดในการสร้างคำร้อง' }, { status: 500 });
+  }
+}
