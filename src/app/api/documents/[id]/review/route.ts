@@ -29,6 +29,23 @@ export async function POST(
       return NextResponse.json({ error: 'ไม่พบเอกสาร' }, { status: 404 });
     }
 
+    // Role-based Access Control: Supervisor can only review documents for their assigned students
+    if (user.role === 'SUPERVISOR') {
+      const assignment = await prisma.assignment.findFirst({
+        where: {
+          supervisorId: user.supervisorId,
+          studentId: doc.studentId,
+        },
+      });
+
+      if (!assignment) {
+        return NextResponse.json(
+          { error: 'ไม่มีสิทธิ์ตรวจเอกสารของนักศึกษานอกการดูแล' },
+          { status: 403 }
+        );
+      }
+    }
+
     const updatedDoc = await prisma.document.update({
       where: { id },
       data: {

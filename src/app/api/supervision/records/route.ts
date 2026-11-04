@@ -61,12 +61,17 @@ export async function POST(request: Request) {
       },
     });
 
-    // If there is a schedule, mark it as COMPLETED
+    // If there is a schedule, mark it as COMPLETED (only for this assignment)
     if (scheduleId) {
-      await prisma.supervisionSchedule.update({
-        where: { id: scheduleId },
-        data: { status: 'COMPLETED' },
+      const schedule = await prisma.supervisionSchedule.findFirst({
+        where: { id: scheduleId, assignmentId },
       });
+      if (schedule) {
+        await prisma.supervisionSchedule.update({
+          where: { id: scheduleId },
+          data: { status: 'COMPLETED' },
+        });
+      }
     }
 
     // Update application status to SUPERVISION_COMPLETED

@@ -134,7 +134,7 @@ export async function POST(
               type: 'APPLICATION',
               title: 'มีคำร้องขอฝึกงานใหม่ส่งถึงท่าน',
               message: `คณะได้ส่งคำร้องของ ${application.student.firstName} ${application.student.lastName} (${application.applicationNumber}) ให้พิจารณา`,
-              link: `/company/applications/${id}`,
+              link: '/company/applications',
             },
           });
         }

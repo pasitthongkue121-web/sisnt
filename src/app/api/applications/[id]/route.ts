@@ -131,9 +131,37 @@ export async function PATCH(
       if (endDate) updateData.endDate = new Date(endDate);
       if (description !== undefined) updateData.description = description;
 
+      const effectiveStart = startDate ? new Date(startDate) : application.startDate;
+      const effectiveEnd = endDate ? new Date(endDate) : application.endDate;
+      if (effectiveStart >= effectiveEnd) {
+        return NextResponse.json(
+          { error: 'วันสิ้นสุดการฝึกงานต้องอยู่หลังวันเริ่มต้นการฝึกงาน' },
+          { status: 400 }
+        );
+      }
+
       if (isSubmit) {
         updateData.status = 'SUBMITTED';
         updateData.submittedAt = new Date();
+
+        // Notify Faculty
+        const facultyUsers = await prisma.user.findMany({
+          where: { role: 'FACULTY', status: 'ACTIVE' },
+        });
+
+        const isRevision = application.status === 'REVISION_REQUIRED';
+        for (const faculty of facultyUsers) {
+          await prisma.notification.create({
+            data: {
+              recipientUserId: faculty.id,
+              senderUserId: user.userId,
+              type: 'APPLICATION',
+              title: isRevision ? 'นักศึกษาส่งคำร้องที่แก้ไขแล้ว' : 'มีคำร้องขอฝึกงานใหม่ส่งเข้ามา',
+              message: `${application.student.firstName} ${application.student.lastName} (${application.applicationNumber}) ${isRevision ? 'ได้ส่งคำร้องที่แก้ไขเรียบร้อยแล้ว' : 'ได้ยื่นคำร้องขอฝึกงาน'}`,
+              link: `/faculty/applications/${id}`,
+            },
+          });
+        }
       }
 
       const updated = await prisma.application.update({

@@ -162,6 +162,15 @@ export async function POST(request: Request) {
       );
     }
 
+    const parsedStart = new Date(startDate);
+    const parsedEnd = new Date(endDate);
+    if (isNaN(parsedStart.getTime()) || isNaN(parsedEnd.getTime()) || parsedStart >= parsedEnd) {
+      return NextResponse.json(
+        { error: 'วันสิ้นสุดการฝึกงานต้องอยู่หลังวันเริ่มต้นการฝึกงาน' },
+        { status: 400 }
+      );
+    }
+
     // Check if student already has active application
     const existingActive = await prisma.application.findFirst({
       where: {
@@ -183,31 +192,64 @@ export async function POST(request: Request) {
       );
     }
 
-    // Generate unique application number
-    const count = await prisma.application.count({
+    // Generate unique application number reliably
+    const existingApps = await prisma.application.findMany({
       where: { academicYear },
+      select: { applicationNumber: true },
+      orderBy: { createdAt: 'desc' },
+      take: 30,
     });
-    const applicationNumber = `SISNT-${academicYear}-${String(count + 1).padStart(4, '0')}`;
 
-    const newApplication = await prisma.application.create({
-      data: {
-        applicationNumber,
-        studentId: user.studentId,
-        companyId,
-        academicYear,
-        semester,
-        departmentOrPosition,
-        startDate: new Date(startDate),
-        endDate: new Date(endDate),
-        description,
-        status: isDraft ? 'DRAFT' : 'SUBMITTED',
-        submittedAt: isDraft ? null : new Date(),
-      },
-      include: {
-        company: true,
-        student: true,
-      },
-    });
+    let maxSeq = 0;
+    for (const app of existingApps) {
+      const match = app.applicationNumber.match(/SISNT-\d{4}-(\d+)/);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (num > maxSeq) maxSeq = num;
+      }
+    }
+    const totalCount = await prisma.application.count({ where: { academicYear } });
+    const baseSeq = Math.max(maxSeq, totalCount);
+
+    let newApplication = null;
+    let seqAttempt = baseSeq + 1;
+    let applicationNumber = `SISNT-${academicYear}-${String(seqAttempt).padStart(4, '0')}`;
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        newApplication = await prisma.application.create({
+          data: {
+            applicationNumber,
+            studentId: user.studentId,
+            companyId,
+            academicYear,
+            semester,
+            departmentOrPosition,
+            startDate: parsedStart,
+            endDate: parsedEnd,
+            description,
+            status: isDraft ? 'DRAFT' : 'SUBMITTED',
+            submittedAt: isDraft ? null : new Date(),
+          },
+          include: {
+            company: true,
+            student: true,
+          },
+        });
+        break;
+      } catch (err: any) {
+        if (err.code === 'P2002' && attempt < 4) {
+          seqAttempt++;
+          applicationNumber = `SISNT-${academicYear}-${String(seqAttempt).padStart(4, '0')}`;
+        } else {
+          throw err;
+        }
+      }
+    }
+
+    if (!newApplication) {
+      return NextResponse.json({ error: 'ไม่สามารถสร้างคำร้องได้ กรุณาลองใหม่อีกครั้ง' }, { status: 500 });
+    }
 
     // Notify Faculty
     const facultyUsers = await prisma.user.findMany({

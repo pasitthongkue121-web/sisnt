@@ -89,6 +89,34 @@ export async function POST(request: Request) {
 
     if (user.role === 'STUDENT') {
       studentId = user.studentId!;
+      if (applicationId) {
+        const app = await prisma.application.findUnique({
+          where: { id: applicationId },
+          select: { studentId: true },
+        });
+        if (!app || app.studentId !== user.studentId) {
+          return NextResponse.json(
+            { error: 'ไม่พบคำร้องขอฝึกงาน หรือไม่มีสิทธิ์แนบเอกสารเข้าคำร้องนี้' },
+            { status: 403 }
+          );
+        }
+      }
+    } else if (user.role === 'SUPERVISOR') {
+      if (!studentId) {
+        return NextResponse.json({ error: 'กรุณาระบุนักศึกษา' }, { status: 400 });
+      }
+      const assignment = await prisma.assignment.findFirst({
+        where: {
+          supervisorId: user.supervisorId,
+          studentId: studentId,
+        },
+      });
+      if (!assignment) {
+        return NextResponse.json(
+          { error: 'ไม่มีสิทธิ์จัดการเอกสารของนักศึกษานอกการดูแล' },
+          { status: 403 }
+        );
+      }
     }
 
     if (!file || !documentType || !studentId) {

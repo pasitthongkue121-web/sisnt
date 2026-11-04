@@ -59,6 +59,10 @@ function NewApplicationForm() {
       setError('กรุณาระบุช่วงเวลาการฝึกงาน');
       return;
     }
+    if (new Date(startDate) >= new Date(endDate)) {
+      setError('วันสิ้นสุดการฝึกงานต้องอยู่หลังวันเริ่มต้นการฝึกงาน');
+      return;
+    }
 
     setSubmitting(true);
     try {
