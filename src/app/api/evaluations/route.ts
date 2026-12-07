@@ -73,6 +73,7 @@ export async function POST(request: Request) {
       assignmentId,
       evaluatorName,
       evaluatorPosition,
+      evaluationType = 'COMPANY_COOP',
       scoreWorkQuality,
       scoreDiscipline,
       scoreTeamwork,
@@ -118,6 +119,9 @@ export async function POST(request: Request) {
         companyId: assignment.companyId,
         evaluatorName,
         evaluatorPosition: evaluatorPosition || 'ผู้ควบคุมการฝึกงาน',
+        evaluationType: ['COMPANY_COOP', 'TEACHER_COMPETENCY'].includes(evaluationType)
+          ? evaluationType
+          : 'COMPANY_COOP',
         scoreWorkQuality: q,
         scoreDiscipline: d,
         scoreTeamwork: t,

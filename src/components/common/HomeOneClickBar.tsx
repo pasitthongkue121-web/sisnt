@@ -8,6 +8,10 @@ export function HomeOneClickBar() {
   const router = useRouter();
   const [loadingRole, setLoadingRole] = useState<string | null>(null);
 
+  if (process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN !== 'true') {
+    return null;
+  }
+
   const handleQuickLogin = async (role: string) => {
     setLoadingRole(role);
     try {

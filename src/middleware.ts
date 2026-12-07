@@ -19,7 +19,7 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Protected route prefixes
-  const protectedPrefixes = ['/student', '/supervisor', '/company', '/faculty'];
+  const protectedPrefixes = ['/student', '/supervisor', '/company', '/faculty', '/forms'];
   const matchedPrefix = protectedPrefixes.find((p) => pathname.startsWith(p));
 
   if (!matchedPrefix) {

@@ -4,7 +4,7 @@ services:
     runtime: node
     region: singapore
     plan: free
-    buildCommand: npm install --include=dev && npx prisma generate && npx prisma db push && npm run prisma:seed && npm run build
+    buildCommand: npm install --include=dev && node scripts/prepare-db.js && npx prisma generate && npx prisma db push && npm run prisma:seed && npm run build
     startCommand: npm run start
     healthCheckPath: /api/auth/me
     autoDeploy: true
@@ -16,6 +16,8 @@ services:
       - key: NEXT_PUBLIC_APP_NAME
         value: "SISNT"
       - key: NEXT_PUBLIC_APP_DESC
-        value: "Student Internship Supervision & Tracking System"
+        value: "Student Internship Supervision & CWIE Tracking System (FIET RMUTSV)"
+      - key: NEXT_PUBLIC_ENABLE_DEMO_LOGIN
+        value: "false"
       - key: NODE_ENV
         value: "production"

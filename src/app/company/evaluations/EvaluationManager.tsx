@@ -24,6 +24,7 @@ export function EvaluationManager({
 }: EvaluationManagerProps) {
   const router = useRouter();
   const [selectedAssignmentId, setSelectedAssignmentId] = useState('');
+  const [evaluationType, setEvaluationType] = useState<'COMPANY_COOP' | 'TEACHER_COMPETENCY'>('COMPANY_COOP');
   const [evaluatorName, setEvaluatorName] = useState('');
   const [evaluatorPosition, setEvaluatorPosition] = useState('ผู้ควบคุมการฝึกงาน');
   const [qScore, setQScore] = useState(18);
@@ -56,6 +57,7 @@ export function EvaluationManager({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           assignmentId: selectedAssignmentId,
+          evaluationType,
           evaluatorName,
           evaluatorPosition,
           scoreWorkQuality: qScore,
@@ -193,8 +195,23 @@ export function EvaluationManager({
                 </div>
 
                 <div className="space-y-2 text-xs">
+                  <div className="pb-2 mb-2 border-b border-slate-200">
+                    <label className="block text-[11px] font-semibold text-slate-700 mb-1">รูปแบบแบบประเมิน (FIET RMUTSV)</label>
+                    <select
+                      value={evaluationType}
+                      onChange={(e) => setEvaluationType(e.target.value as 'COMPANY_COOP' | 'TEACHER_COMPETENCY')}
+                      className="w-full px-2.5 py-1.5 rounded-lg border border-[#DCE3ED] bg-white text-xs font-semibold text-[#102746]"
+                    >
+                      <option value="COMPANY_COOP">แบบประเมินผลนักศึกษาสหกิจศึกษา / ฝึกงาน (CO-W04)</option>
+                      <option value="TEACHER_COMPETENCY">แบบประเมินสมรรถนะวิชาชีพครู (ปฏิบัติงาน / ปฏิบัติตน - คุรุสภา)</option>
+                    </select>
+                  </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-600">1. คุณภาพและความถูกต้องของงาน:</span>
+                    <span className="text-slate-600">
+                      {evaluationType === 'TEACHER_COMPETENCY'
+                        ? '1. ด้านการปฏิบัติงานและการจัดการเรียนรู้:'
+                        : '1. คุณภาพและความถูกต้องของงาน (CO-W04):'}
+                    </span>
                     <input
                       type="number"
                       min={0}
@@ -206,7 +223,11 @@ export function EvaluationManager({
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-600">2. ความมีวินัยและความตรงต่อเวลา:</span>
+                    <span className="text-slate-600">
+                      {evaluationType === 'TEACHER_COMPETENCY'
+                        ? '2. ด้านการปฏิบัติตน จรรยาบรรณและวินัยครู:'
+                        : '2. ความมีวินัยและความตรงต่อเวลา:'}
+                    </span>
                     <input
                       type="number"
                       min={0}
@@ -218,7 +239,11 @@ export function EvaluationManager({
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-600">3. มนุษยสัมพันธ์และการทำงานร่วมกับผู้อื่น:</span>
+                    <span className="text-slate-600">
+                      {evaluationType === 'TEACHER_COMPETENCY'
+                        ? '3. ความร่วมมือกับสถานศึกษาและชุมชน:'
+                        : '3. มนุษยสัมพันธ์และการทำงานร่วมกับผู้อื่น:'}
+                    </span>
                     <input
                       type="number"
                       min={0}
@@ -230,7 +255,11 @@ export function EvaluationManager({
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-600">4. ความคิดริเริ่มและการแก้ปัญหา:</span>
+                    <span className="text-slate-600">
+                      {evaluationType === 'TEACHER_COMPETENCY'
+                        ? '4. การพัฒนาตนเองและนวัตกรรมการสอน:'
+                        : '4. ความคิดริเริ่มและการแก้ปัญหา:'}
+                    </span>
                     <input
                       type="number"
                       min={0}

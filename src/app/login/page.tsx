@@ -105,8 +105,10 @@ export default function LoginPage() {
             </div>
           )}
 
-          {/* ONE-CLICK INSTANT LOGIN SECTION */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#102746] to-[#163B70] text-white shadow-md border border-[#285EA8]">
+          {/* ONE-CLICK INSTANT LOGIN SECTION (Only shown when NEXT_PUBLIC_ENABLE_DEMO_LOGIN === 'true') */}
+          {process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN === 'true' && (
+            <>
+              <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#102746] to-[#163B70] text-white shadow-md border border-[#285EA8]">
             <div className="flex items-center space-x-2 text-[#F5C542] font-bold text-xs sm:text-sm mb-1">
               <Zap className="w-4 h-4 fill-[#F5C542]" />
               <span>เข้าสู่ระบบทันทีในคลิกเดียว (1-Click Demo Login)</span>
@@ -202,13 +204,15 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="relative flex py-1 items-center">
-            <div className="flex-grow border-t border-slate-200"></div>
-            <span className="flex-shrink mx-4 text-xs font-semibold text-slate-400">
-              หรือเข้าสู่ระบบด้วยอีเมลและรหัสผ่าน
-            </span>
-            <div className="flex-grow border-t border-slate-200"></div>
-          </div>
+              <div className="relative flex py-1 items-center">
+                <div className="flex-grow border-t border-slate-200"></div>
+                <span className="flex-shrink mx-4 text-xs font-semibold text-slate-400">
+                  หรือเข้าสู่ระบบด้วยอีเมลและรหัสผ่าน
+                </span>
+                <div className="flex-grow border-t border-slate-200"></div>
+              </div>
+            </>
+          )}
 
           {/* MANUAL LOGIN FORM */}
           <form onSubmit={handleSubmit} className="space-y-4">

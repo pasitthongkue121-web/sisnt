@@ -11,8 +11,15 @@ export async function POST(request: Request) {
 
     let user: any = null;
 
-    // 1. One-Click Quick Login by Role
+    // 1. One-Click Quick Login by Role (Only allowed when Demo Mode is explicitly enabled)
     if (quickRole) {
+      if (process.env.NEXT_PUBLIC_ENABLE_DEMO_LOGIN !== 'true') {
+        return NextResponse.json(
+          { error: 'ระบบปิดใช้งานการเข้าสู่ระบบด่วน (Demo Mode) ในโหมดใช้งานจริง กรุณาใช้อีเมลและรหัสผ่าน' },
+          { status: 403 }
+        );
+      }
+
       user = await prisma.user.findFirst({
         where: {
           role: quickRole,

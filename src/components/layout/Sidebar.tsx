@@ -23,6 +23,8 @@ import {
   Settings,
   Clock,
   Layers,
+  BookOpen,
+  BookMarked,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -41,7 +43,9 @@ export function Sidebar({ role, isOpen, onClose }: SidebarProps) {
           { name: 'แดชบอร์ด', href: '/student/dashboard', icon: LayoutDashboard },
           { name: 'ค้นหาสถานประกอบการ', href: '/student/companies', icon: Building2 },
           { name: 'คำร้องขอฝึกงาน', href: '/student/applications', icon: FileText },
+          { name: 'สมุดบันทึกและใบลา', href: '/student/logbook', icon: BookOpen },
           { name: 'เอกสารประกอบ', href: '/student/documents', icon: Files },
+          { name: 'ศูนย์แบบฟอร์ม FIET', href: '/forms', icon: BookMarked },
           { name: 'ผลการนิเทศงาน', href: '/student/supervision', icon: CalendarDays },
           { name: 'รายงานและสรุปผล', href: '/student/reports', icon: FileSpreadsheet },
           { name: 'ข้อมูลส่วนตัว', href: '/student/profile', icon: User },
@@ -51,7 +55,9 @@ export function Sidebar({ role, isOpen, onClose }: SidebarProps) {
         return [
           { name: 'แดชบอร์ด', href: '/supervisor/dashboard', icon: LayoutDashboard },
           { name: 'นักศึกษาในความดูแล', href: '/supervisor/students', icon: Users },
+          { name: 'ตรวจสมุดบันทึก/ใบลา', href: '/supervisor/logbook', icon: BookOpen },
           { name: 'ตรวจสอบเอกสาร', href: '/supervisor/documents', icon: Files },
+          { name: 'ศูนย์แบบฟอร์ม FIET', href: '/forms', icon: BookMarked },
           { name: 'กำหนดการนิเทศ', href: '/supervisor/schedule', icon: CalendarDays },
           { name: 'บันทึกผลการนิเทศ', href: '/supervisor/supervision', icon: ClipboardCheck },
           { name: 'รายงานการนิเทศ', href: '/supervisor/reports', icon: FileSpreadsheet },
@@ -65,6 +71,7 @@ export function Sidebar({ role, isOpen, onClose }: SidebarProps) {
           { name: 'อาจารย์นิเทศ', href: '/company/supervisors', icon: GraduationCap },
           { name: 'กำหนดการนิเทศ', href: '/company/supervision', icon: CalendarDays },
           { name: 'ประเมินผลการฝึกงาน', href: '/company/evaluations', icon: Star },
+          { name: 'ศูนย์แบบฟอร์ม FIET', href: '/forms', icon: BookMarked },
           { name: 'รายงานและส่งออก', href: '/company/reports', icon: FileSpreadsheet },
           { name: 'ข้อมูลสถานประกอบการ', href: '/company/profile', icon: Building },
           { name: 'การแจ้งเตือน', href: '/company/notifications', icon: Bell },
@@ -82,6 +89,7 @@ export function Sidebar({ role, isOpen, onClose }: SidebarProps) {
           { name: 'อาจารย์นิเทศ', href: '/faculty/supervisors', icon: Users },
           { name: 'สถานประกอบการ', href: '/faculty/companies', icon: Building2 },
           { name: 'ตรวจสอบเอกสาร', href: '/faculty/documents', icon: Files },
+          { name: 'ศูนย์แบบฟอร์ม FIET', href: '/forms', icon: BookMarked },
           { name: 'รายงานและการส่งออก', href: '/faculty/reports', icon: FileSpreadsheet },
           { name: 'จัดการผู้ใช้งาน', href: '/faculty/users', icon: User },
           { name: 'ตั้งค่าระบบ', href: '/faculty/settings', icon: Settings },

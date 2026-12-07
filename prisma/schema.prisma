@@ -35,9 +35,9 @@ model Student {
   prefix           String?
   firstName        String
   lastName         String
-  facultyName      String        @default("คณะวิทยาศาสตร์และเทคโนโลยี")
-  departmentName   String        @default("สาขาวิชาวิทยาการคอมพิวเตอร์")
-  program          String?       @default("วท.บ. วิทยาการคอมพิวเตอร์")
+  facultyName      String        @default("คณะครุศาสตร์อุตสาหกรรมและเทคโนโลยี มทร.ศรีวิชัย")
+  departmentName   String        @default("สาขาวิชาวิศวกรรมไฟฟ้า")
+  program          String?       @default("ค.อ.บ. / วศ.บ. คณะครุศาสตร์อุตสาหกรรมและเทคโนโลยี")
   yearLevel        Int           @default(4)
   gpa              Float?
   phone            String?
@@ -53,6 +53,8 @@ model Student {
   supervisionSchedules SupervisionSchedule[]
   supervisionRecords   SupervisionRecord[]
   companyEvaluations   CompanyEvaluation[]
+  workLogs             WorkLog[]
+  leaveRequests        LeaveRequest[]
 }
 
 model Supervisor {
@@ -62,8 +64,8 @@ model Supervisor {
   prefix           String?       @default("อ.")
   firstName        String
   lastName         String
-  facultyName      String        @default("คณะวิทยาศาสตร์และเทคโนโลยี")
-  departmentName   String        @default("สาขาวิชาวิทยาการคอมพิวเตอร์")
+  facultyName      String        @default("คณะครุศาสตร์อุตสาหกรรมและเทคโนโลยี มทร.ศรีวิชัย")
+  departmentName   String        @default("สาขาวิชาวิศวกรรมไฟฟ้า")
   academicPosition String?       @default("อาจารย์ประจำสาขา")
   phone            String?
   email            String?
@@ -90,6 +92,7 @@ model Company {
   website            String?
   description        String?
   businessType       String?
+  institutionType    String        @default("COMPANY") // COMPANY, SCHOOL
   status             String        @default("ACTIVE") // ACTIVE, INACTIVE
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
@@ -122,12 +125,15 @@ model Application {
   student               Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
   companyId             String
   company               Company       @relation(fields: [companyId], references: [id], onDelete: Restrict)
-  academicYear          String        @default("2567")
+  academicYear          String        @default("2569")
   semester              String        @default("1")
+  programTrack          String        @default("COOP") // TEACHER_PRACTICUM, INTERNSHIP, COOP
+  practicumCourse       String?       // e.g. ฝึกประสบการณ์วิชาชีพครู 1, สหกิจศึกษา (CWIE)
   departmentOrPosition  String
   startDate             DateTime
   endDate               DateTime
   description           String?
+  jobOutline            String?       // CO-W02-2 / CO-W03 outline
   status                String        @default("DRAFT")
   // Status flow: DRAFT, SUBMITTED, UNDER_REVIEW, REVISION_REQUIRED, PENDING_COMPANY, COMPANY_ACCEPTED, COMPANY_REJECTED, APPROVED, ASSIGNED, IN_PROGRESS, SUPERVISION_SCHEDULED, SUPERVISION_COMPLETED, COMPLETED, REJECTED, CANCELLED
   submittedAt           DateTime?
@@ -186,6 +192,8 @@ model Assignment {
   schedules      SupervisionSchedule[]
   records        SupervisionRecord[]
   evaluations    CompanyEvaluation[]
+  workLogs       WorkLog[]
+  leaveRequests  LeaveRequest[]
 }
 
 model SupervisionSchedule {
@@ -199,6 +207,7 @@ model SupervisionSchedule {
   companyId      String
   company        Company      @relation(fields: [companyId], references: [id], onDelete: Restrict)
   scheduledAt    DateTime
+  visitRound     Int          @default(1) // 1 = นิเทศครั้งที่ 1 (CO-A02/A03), 2 = นิเทศครั้งที่ 2 (CO-A04)
   supervisionType String      @default("ON_SITE") // ON_SITE, ONLINE, HYBRID
   locationOrLink String?
   status         String       @default("SCHEDULED") // SCHEDULED, IN_PROGRESS, COMPLETED, RESCHEDULED, CANCELLED
@@ -244,6 +253,7 @@ model CompanyEvaluation {
   company          Company    @relation(fields: [companyId], references: [id], onDelete: Restrict)
   evaluatorName    String
   evaluatorPosition String?
+  evaluationType   String     @default("COMPANY_COOP") // COMPANY_COOP (CO-W04), TEACHER_COMPETENCY (คุรุสภา)
   scoreWorkQuality Int        @default(0) // 1-20
   scoreDiscipline  Int        @default(0) // 1-20
   scoreTeamwork    Int        @default(0) // 1-20
@@ -281,4 +291,41 @@ model AuditLog {
   details         String?  // JSON string
   ipAddress       String?
   createdAt       DateTime @default(now())
+}
+
+model WorkLog {
+  id                String     @id @default(uuid())
+  assignmentId      String
+  assignment        Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId         String
+  student           Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  logDate           DateTime   @default(now())
+  weekNumber        Int        @default(1)
+  workTitle         String
+  workDetail        String
+  hoursWorked       Float      @default(8)
+  learningOutcome   String?
+  supervisorNote    String?
+  companyMentorNote String?
+  status            String     @default("PENDING") // PENDING, APPROVED, REVISION_REQUIRED
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+}
+
+model LeaveRequest {
+  id            String     @id @default(uuid())
+  assignmentId  String
+  assignment    Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  leaveType     String     // SICK, PERSONAL
+  startDate     DateTime
+  endDate       DateTime
+  totalDays     Int        @default(1)
+  reason        String
+  status        String     @default("PENDING") // PENDING, APPROVED, REJECTED
+  approvedBy    String?
+  reviewComment String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 }

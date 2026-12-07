@@ -146,12 +146,15 @@ export async function POST(request: Request) {
     const body = await request.json();
     const {
       companyId,
-      academicYear = '2567',
+      academicYear = '2569',
       semester = '1',
+      programTrack = 'COOP',
+      practicumCourse,
       departmentOrPosition,
       startDate,
       endDate,
       description,
+      jobOutline,
       isDraft = false,
     } = body;
 
@@ -224,10 +227,13 @@ export async function POST(request: Request) {
             companyId,
             academicYear,
             semester,
+            programTrack: ['TEACHER_PRACTICUM', 'INTERNSHIP', 'COOP'].includes(programTrack) ? programTrack : 'COOP',
+            practicumCourse: practicumCourse || null,
             departmentOrPosition,
             startDate: parsedStart,
             endDate: parsedEnd,
             description,
+            jobOutline: jobOutline || null,
             status: isDraft ? 'DRAFT' : 'SUBMITTED',
             submittedAt: isDraft ? null : new Date(),
           },

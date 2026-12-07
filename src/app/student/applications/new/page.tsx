@@ -6,6 +6,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { ArrowLeft, Save, Send, AlertCircle, Building2, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
+import { PROGRAM_TRACKS, PRACTICUM_COURSES } from '@/lib/constants';
 
 function NewApplicationForm() {
   const router = useRouter();
@@ -20,13 +21,16 @@ function NewApplicationForm() {
   const [success, setSuccess] = useState('');
 
   // Form Fields
+  const [programTrack, setProgramTrack] = useState<'COOP' | 'INTERNSHIP' | 'TEACHER_PRACTICUM'>('COOP');
+  const [practicumCourse, setPracticumCourse] = useState(PRACTICUM_COURSES.COOP[0]);
   const [companyId, setCompanyId] = useState(defaultCompanyId);
-  const [academicYear, setAcademicYear] = useState('2567');
+  const [academicYear, setAcademicYear] = useState('2569');
   const [semester, setSemester] = useState('1');
   const [departmentOrPosition, setDepartmentOrPosition] = useState('');
   const [startDate, setStartDate] = useState('2026-06-01');
   const [endDate, setEndDate] = useState('2026-10-15');
   const [description, setDescription] = useState('');
+  const [jobOutline, setJobOutline] = useState('');
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -73,10 +77,13 @@ function NewApplicationForm() {
           companyId,
           academicYear,
           semester,
+          programTrack,
+          practicumCourse,
           departmentOrPosition,
           startDate,
           endDate,
           description,
+          jobOutline,
           isDraft,
         }),
       });
@@ -136,19 +143,69 @@ function NewApplicationForm() {
         )}
 
         <div className="bg-white rounded-2xl border border-[#DCE3ED] shadow-xs p-6 sm:p-8 space-y-6">
-          {/* Company Selection */}
+          {/* FIET RMUTSV Track Selection */}
+          <div>
+            <label className="block text-xs sm:text-sm font-semibold text-slate-800 mb-2">
+              รูปแบบการฝึกประสบการณ์ (FIET RMUTSV) <span className="text-red-500">*</span>
+            </label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {Object.values(PROGRAM_TRACKS).map((track) => {
+                const active = programTrack === track.code;
+                return (
+                  <button
+                    key={track.code}
+                    type="button"
+                    onClick={() => {
+                      const code = track.code as 'COOP' | 'INTERNSHIP' | 'TEACHER_PRACTICUM';
+                      setProgramTrack(code);
+                      setPracticumCourse(PRACTICUM_COURSES[code][0]);
+                    }}
+                    className={`text-left p-3.5 rounded-xl border transition-all ${
+                      active
+                        ? 'border-[#163B70] bg-blue-50/70 ring-2 ring-[#163B70]/20'
+                        : 'border-[#DCE3ED] hover:border-slate-300 bg-white'
+                    }`}
+                  >
+                    <div className="text-xs font-bold text-[#163B70]">{track.shortTh}</div>
+                    <div className="text-[11px] text-slate-600 mt-1 line-clamp-2">{track.desc}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs sm:text-sm font-semibold text-slate-800 mb-1.5">
-              เลือกสถานประกอบการ <span className="text-red-500">*</span>
+              รายวิชา / หลักสูตรที่ออกฝึก <span className="text-red-500">*</span>
+            </label>
+            <select
+              value={practicumCourse}
+              onChange={(e) => setPracticumCourse(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE3ED] text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#163B70]"
+            >
+              {(PRACTICUM_COURSES[programTrack] || []).map((course) => (
+                <option key={course} value={course}>
+                  {course}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Company / School Selection */}
+          <div>
+            <label className="block text-xs sm:text-sm font-semibold text-slate-800 mb-1.5">
+              {programTrack === 'TEACHER_PRACTICUM' ? 'เลือกสถานศึกษา / โรงเรียน / วิทยาลัย' : 'เลือกสถานประกอบการ'}{' '}
+              <span className="text-red-500">*</span>
             </label>
             <select
               value={companyId}
               onChange={(e) => setCompanyId(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE3ED] text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#163B70]"
             >
-              <option value="">-- กรุณาเลือกสถานประกอบการ --</option>
+              <option value="">-- กรุณาเลือกหน่วยงานปลายทาง --</option>
               {companies.map((comp) => (
                 <option key={comp.id} value={comp.id}>
+                  {comp.institutionType === 'SCHOOL' ? '[สถานศึกษา] ' : '[สถานประกอบการ] '}
                   {comp.companyName} ({comp.province})
                 </option>
               ))}
@@ -179,8 +236,9 @@ function NewApplicationForm() {
                 onChange={(e) => setAcademicYear(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-[#DCE3ED] text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#163B70]"
               >
-                <option value="2567">2567</option>
+                <option value="2569">2569</option>
                 <option value="2568">2568</option>
+                <option value="2567">2567</option>
               </select>
             </div>
 

@@ -27,11 +27,11 @@ export default function HomePage() {
               <div className="flex items-center space-x-2">
                 <span className="font-extrabold text-2xl tracking-tight text-white">SISNT</span>
                 <span className="px-2 py-0.5 text-xs font-bold bg-[#F5C542] text-[#102746] rounded-md">
-                  Academic 2.0
+                  FIET RMUTSV
                 </span>
               </div>
               <p className="text-xs text-slate-300">
-                ระบบสารสนเทศนิเทศนักศึกษาในสถานประกอบการ
+                หน่วยฝึกประสบการณ์และสหกิจศึกษา คณะครุศาสตร์อุตสาหกรรมและเทคโนโลยี มทร.ศรีวิชัย
               </p>
             </div>
           </div>
