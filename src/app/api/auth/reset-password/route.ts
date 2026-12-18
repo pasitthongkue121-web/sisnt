@@ -4,9 +4,7 @@ import bcrypt from 'bcryptjs';
 import { jwtVerify } from 'jose';
 import { logAuditAction } from '@/lib/audit';
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'sisnt-super-secure-production-ready-secret-key-2026-academics'
-);
+import { getJwtSecret } from '@/lib/jwt-secret';
 
 export async function POST(request: Request) {
   try {
@@ -22,7 +20,7 @@ export async function POST(request: Request) {
 
     let payload: any;
     try {
-      const verified = await jwtVerify(token, JWT_SECRET);
+      const verified = await jwtVerify(token, getJwtSecret());
       payload = verified.payload;
     } catch {
       return NextResponse.json({ error: 'ลิงก์หรือโทเค็นตั้งรหัสผ่านหมดอายุหรือไม่ถูกต้อง' }, { status: 400 });

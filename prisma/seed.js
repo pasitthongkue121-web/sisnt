@@ -6,7 +6,17 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Starting SISNT Database Seeding...');
 
+  // Safety guard: never wipe a database that already has users, unless
+  // SEED_RESET=true is set on purpose. This runs on every deploy, so without
+  // this guard each redeploy would delete all real data.
+  const existingUsers = await prisma.user.count();
+  if (existingUsers > 0 && process.env.SEED_RESET !== 'true') {
+    console.log(`✅ Database already has ${existingUsers} users. Skipping seed (set SEED_RESET=true to wipe and reseed).`);
+    return;
+  }
+
   // Clean existing data
+  await prisma.documentFile.deleteMany();
   await prisma.auditLog.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.leaveRequest.deleteMany();
@@ -23,7 +33,12 @@ async function main() {
   await prisma.student.deleteMany();
   await prisma.user.deleteMany();
 
-  const passwordHash = await bcrypt.hash('Password123!', 10);
+  // In production set SEED_PASSWORD so the starting accounts don't share a public password.
+  const seedPassword = process.env.SEED_PASSWORD || 'Password123!';
+  if (process.env.NODE_ENV === 'production' && !process.env.SEED_PASSWORD) {
+    console.warn('⚠️  SEED_PASSWORD is not set: starting accounts use the public demo password. Change them after first login.');
+  }
+  const passwordHash = await bcrypt.hash(seedPassword, 10);
 
   // 1. Users & Profiles
   // 1.1 FACULTY ADMIN

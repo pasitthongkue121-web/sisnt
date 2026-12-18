@@ -2,9 +2,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import prisma from './prisma';
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'sisnt-super-secure-production-ready-secret-key-2026-academics'
-);
+import { getJwtSecret } from './jwt-secret';
 
 export const COOKIE_NAME = 'sisnt_session';
 
@@ -23,12 +21,12 @@ export async function createSessionToken(payload: UserSession): Promise<string> 
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('7d')
-    .sign(JWT_SECRET);
+    .sign(getJwtSecret());
 }
 
 export async function verifySessionToken(token: string): Promise<UserSession | null> {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
+    const { payload } = await jwtVerify(token, getJwtSecret());
     return payload as unknown as UserSession;
   } catch {
     return null;

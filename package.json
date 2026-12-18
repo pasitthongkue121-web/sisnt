@@ -13,7 +13,9 @@
     "lint": "next lint",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
-    "prisma:seed": "node prisma/seed.js"
+    "prisma:seed": "node prisma/seed.js",
+    "vercel-build": "node scripts/deploy-build.js",
+    "deploy:build": "node scripts/deploy-build.js"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

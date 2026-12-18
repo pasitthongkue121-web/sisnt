@@ -89,7 +89,7 @@ export default function StudentDocumentsPage() {
               เอกสารประกอบการฝึกประสบการณ์วิชาชีพ
             </h1>
             <p className="text-xs sm:text-sm text-slate-500">
-              จัดการและตรวจสอบสถานะการอนุมัติเอกสารฝึกงาน (PDF, Word, JPG, PNG ขนาดไม่เกิน 10MB)
+              จัดการและตรวจสอบสถานะการอนุมัติเอกสารฝึกงาน (PDF, Word, JPG, PNG ขนาดไม่เกิน 4MB)
             </p>
           </div>
 
@@ -220,7 +220,7 @@ export default function StudentDocumentsPage() {
                 className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-[#EAF2FC] file:text-[#163B70] hover:file:bg-blue-100 cursor-pointer"
               />
               <p className="text-[11px] text-slate-400 mt-1">
-                รองรับไฟล์ PDF, Word, JPG, PNG (สูงสุด 10MB)
+                รองรับไฟล์ PDF, Word, JPG, PNG (สูงสุด 4MB)
               </p>
             </div>
 
