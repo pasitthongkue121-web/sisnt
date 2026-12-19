@@ -1,18 +1,26 @@
+# Render deploy (backup option). The database lives on Neon (free PostgreSQL that
+# doesn't expire), so data survives redeploys. Render's free web service still
+# sleeps after 15 minutes idle; see DEPLOY_24_7.md for how to keep it awake or
+# use Vercel instead.
 services:
   - type: web
     name: sisnt
     runtime: node
     region: singapore
     plan: free
-    buildCommand: npm install --include=dev && node scripts/prepare-db.js && npx prisma generate && npx prisma db push && npm run prisma:seed && npm run build
+    buildCommand: npm install --include=dev && npm run deploy:build
     startCommand: npm run start
-    healthCheckPath: /api/auth/me
+    healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: DATABASE_URL
-        value: "file:./dev.db"
+        sync: false # paste Neon pooled connection string
+      - key: DIRECT_URL
+        sync: false # paste Neon direct connection string
       - key: JWT_SECRET
         generateValue: true
+      - key: SEED_PASSWORD
+        sync: false # starting password for the first accounts
       - key: NEXT_PUBLIC_APP_NAME
         value: "SISNT"
       - key: NEXT_PUBLIC_APP_DESC

@@ -13,23 +13,32 @@ if (fs.existsSync(envPath)) {
   }
 }
 
+// Picks the Prisma provider from DATABASE_URL:
+//   file:./dev.db            -> sqlite (local use)
+//   postgres(ql)://...       -> postgresql (Neon, Render, university server)
+// For PostgreSQL behind a connection pooler (Neon "-pooler" host), also set
+// DIRECT_URL to the direct connection so `prisma db push` works.
 const dbUrl = process.env.DATABASE_URL || 'file:./dev.db';
-const targetProvider =
-  dbUrl.startsWith('postgres://') || dbUrl.startsWith('postgresql://')
-    ? 'postgresql'
-    : 'sqlite';
+const isPostgres = dbUrl.startsWith('postgres://') || dbUrl.startsWith('postgresql://');
+const targetProvider = isPostgres ? 'postgresql' : 'sqlite';
+const useDirectUrl = isPostgres && !!process.env.DIRECT_URL;
 
 const schemaPath = path.join(process.cwd(), 'prisma', 'schema.prisma');
-let schema = fs.readFileSync(schemaPath, 'utf8');
+const schema = fs.readFileSync(schemaPath, 'utf8');
 
-const updated = schema.replace(
-  /provider\s*=\s*"(sqlite|postgresql)"/,
-  `provider = "${targetProvider}"`
-);
+const datasource = [
+  'datasource db {',
+  `  provider = "${targetProvider}"`,
+  '  url      = env("DATABASE_URL")',
+  ...(useDirectUrl ? ['  directUrl = env("DIRECT_URL")'] : []),
+  '}',
+].join('\n');
+
+const updated = schema.replace(/datasource db \{[\s\S]*?\}/, datasource);
 
 if (updated !== schema) {
   fs.writeFileSync(schemaPath, updated, 'utf8');
-  console.log(`🔧 Prisma datasource provider switched to: ${targetProvider}`);
+  console.log(`🔧 Prisma datasource set to: ${targetProvider}${useDirectUrl ? ' (with DIRECT_URL)' : ''}`);
 } else {
-  console.log(`✅ Prisma datasource provider ready: ${targetProvider}`);
+  console.log(`✅ Prisma datasource ready: ${targetProvider}`);
 }

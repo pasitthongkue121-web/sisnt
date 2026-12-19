@@ -3,9 +3,7 @@ import prisma from '@/lib/prisma';
 import { SignJWT } from 'jose';
 import { logAuditAction } from '@/lib/audit';
 
-const JWT_SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'sisnt-super-secure-production-ready-secret-key-2026-academics'
-);
+import { getJwtSecret } from '@/lib/jwt-secret';
 
 export async function POST(request: Request) {
   try {
@@ -40,7 +38,7 @@ export async function POST(request: Request) {
       .setProtectedHeader({ alg: 'HS256' })
       .setIssuedAt()
       .setExpirationTime('1h')
-      .sign(JWT_SECRET);
+      .sign(getJwtSecret());
 
     await logAuditAction({
       actorUserId: user.id,
@@ -52,7 +50,21 @@ export async function POST(request: Request) {
       details: { email: user.email },
     });
 
-    // Provide reset URL directly in response for academic/development environment
+    // Returning the reset link in the response lets anyone who knows an email
+    // take over that account, so it is only allowed outside production
+    // (or when explicitly enabled for a closed demo).
+    const showLinkInResponse =
+      process.env.NODE_ENV !== 'production' ||
+      process.env.ALLOW_RESET_LINK_IN_RESPONSE === 'true';
+
+    if (!showLinkInResponse) {
+      return NextResponse.json({
+        success: true,
+        message:
+          'ระบบได้รับคำขอแล้ว กรุณาติดต่อเจ้าหน้าที่คณะหรือผู้ดูแลระบบเพื่อตั้งรหัสผ่านใหม่ให้ท่าน',
+      });
+    }
+
     const resetLink = `/reset-password?token=${resetToken}`;
 
     return NextResponse.json({

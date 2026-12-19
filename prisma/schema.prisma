@@ -168,6 +168,17 @@ model Document {
   reviewedBy     String?
   reviewComment  String?
   reviewedAt     DateTime?
+  file           DocumentFile?
+}
+
+// File contents are kept in the database so uploads survive redeploys on
+// hosts without a persistent disk (Vercel, Render free).
+model DocumentFile {
+  id         String   @id @default(uuid())
+  documentId String   @unique
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  data       Bytes
+  createdAt  DateTime @default(now())
 }
 
 model Assignment {

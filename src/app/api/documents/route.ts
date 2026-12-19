@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma';
 import { requireAuth } from '@/lib/auth';
 import { logAuditAction } from '@/lib/audit';
 import path from 'path';
-import fs from 'fs/promises';
+import { randomUUID } from 'crypto';
 
 const ALLOWED_MIME_TYPES = [
   'application/pdf',
@@ -13,7 +13,8 @@ const ALLOWED_MIME_TYPES = [
   'image/png',
 ];
 
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+// 4MB: files are stored in the database, and serverless hosts (Vercel) cap request bodies at 4.5MB.
+const MAX_FILE_SIZE = 4 * 1024 * 1024;
 
 export async function GET(request: Request) {
   try {
@@ -135,7 +136,7 @@ export async function POST(request: Request) {
 
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
-        { error: 'ขนาดไฟล์เกินกำหนด (สูงสุด 10MB)' },
+        { error: 'ขนาดไฟล์เกินกำหนด (สูงสุด 4MB)' },
         { status: 400 }
       );
     }
@@ -145,16 +146,12 @@ export async function POST(request: Request) {
 
     const ext = path.extname(file.name) || '.pdf';
     const uniqueFileName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}${ext}`;
-    const uploadDir = path.join(process.cwd(), 'public', 'uploads', 'documents');
-
-    await fs.mkdir(uploadDir, { recursive: true });
-    const fullPath = path.join(uploadDir, uniqueFileName);
-    await fs.writeFile(fullPath, buffer);
-
-    const storagePath = `/uploads/documents/${uniqueFileName}`;
+    const documentId = randomUUID();
+    const storagePath = `/api/documents/${documentId}/file`;
 
     const newDoc = await prisma.document.create({
       data: {
+        id: documentId,
         applicationId,
         studentId,
         documentType,
@@ -166,6 +163,7 @@ export async function POST(request: Request) {
         version: 1,
         status: 'PENDING',
         uploadedBy: user.name,
+        file: { create: { data: buffer } },
       },
     });
 
